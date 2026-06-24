@@ -1,0 +1,94 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "s1-omni-image"
+dynamic = ["version"]
+description = "S1-Omni-Image: a unified multimodal model that understands and generates images in one model directory."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Panshi Team, Institute of Computing Technology, Chinese Academy of Sciences" },
+]
+keywords = [
+    "multimodal",
+    "vision-language",
+    "image-generation",
+    "image-editing",
+    "qwen",
+    "diffusion",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.4.0",
+    "transformers>=4.57.0",
+    "diffusers>=0.34.0",
+    "safetensors>=0.4.5",
+    "accelerate>=0.34.0",
+    "Pillow>=10.0.0",
+    "numpy>=1.26.0",
+    "tqdm>=4.66.0",
+]
+
+[project.optional-dependencies]
+server = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.5.0",
+]
+flash = [
+    "flash-attn>=2.6.0",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/panshi-team/S1-Omni-Image"
+Repository = "https://github.com/panshi-team/S1-Omni-Image"
+Issues = "https://github.com/panshi-team/S1-Omni-Image/issues"
+
+[project.scripts]
+s1-omni-image-serve = "s1_omni_image.server.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["s1_omni_image*"]
+exclude = ["examples*", "tests*"]
+
+[tool.setuptools.package-data]
+"s1_omni_image.server" = ["static/*.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "s1_omni_image._version.__version__" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["s1_omni_image"]

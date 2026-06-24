@@ -1,0 +1,16 @@
+# Core
+torch>=2.4.0
+transformers>=4.57.0
+diffusers>=0.34.0
+safetensors>=0.4.5
+accelerate>=0.34.0
+Pillow>=10.0.0
+numpy>=1.26.0
+
+# Server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.5.0
+
+# Optional but strongly recommended for fast attention
+# flash-attn>=2.6.0

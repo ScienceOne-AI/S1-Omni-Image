@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S1-Omni-Image</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:#f0f4f8;height:100vh;display:flex;flex-direction:column;color:#1e293b;
+}
+.header{
+  background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);
+  padding:16px 24px;border-bottom:1px solid #1e40af;
+  box-shadow:0 2px 12px rgba(37,99,235,0.15);
+}
+.header h1{font-size:20px;font-weight:700;color:white}
+.header .sub{font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px}
+.config-panel{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 24px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.cfg-item{display:flex;align-items:center;gap:6px}
+.cfg-item label{font-size:12px;color:#64748b;font-weight:500}
+.cfg-item input,.cfg-item select{padding:5px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;background:#fff;color:#1e293b}
+.cfg-item input:focus,.cfg-item select:focus{outline:none;border-color:#2563eb}
+.cfg-item select:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
+.keep-size-btn{padding:4px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;background:#fff;color:#64748b;cursor:pointer;transition:all .15s;white-space:nowrap;font-weight:500}
+.keep-size-btn:hover{border-color:#2563eb;color:#2563eb}
+.keep-size-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.size-info{font-size:11px;color:#94a3b8;margin-left:2px}
+.chat-container{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+.message{display:flex;gap:12px;max-width:860px;margin:0 auto;width:100%;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.message.user{flex-direction:row-reverse}
+.avatar{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:12px;flex-shrink:0}
+.message.assistant .avatar{background:linear-gradient(135deg,#2563eb,#60a5fa)}
+.message.user .avatar{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.message-content{flex:1;background:#fff;border-radius:16px;padding:14px 18px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,0.04);line-height:1.7;font-size:14px;word-wrap:break-word}
+.message.user .message-content{background:linear-gradient(135deg,#2563eb,#3b82f6);color:white;border:none;white-space:pre-wrap}
+.think-block{margin:8px 0;border:1px solid #bfdbfe;border-radius:10px;overflow:hidden;background:#eff6ff}
+.think-header{width:100%;padding:8px 12px;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;color:#2563eb;font-weight:600}
+.think-header:hover{background:rgba(37,99,235,0.06)}
+.think-header .arr{font-size:10px;transition:transform .2s}
+.think-header .arr.open{transform:rotate(90deg)}
+.think-body{padding:0 12px 10px;font-size:13px;color:#64748b;line-height:1.6;white-space:pre-wrap;display:none;border-top:1px solid #bfdbfe}
+.think-body.open{display:block;padding-top:8px}
+.tag-block{margin:8px 0;border-radius:10px;overflow:hidden}
+.tag-block.gen{border:1px solid #86efac;background:#f0fdf4}
+.tag-block.edit{border:1px solid #fde047;background:#fefce8}
+.tag-header{width:100%;padding:8px 12px;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.tag-block.gen .tag-header{color:#16a34a}
+.tag-block.edit .tag-header{color:#ca8a04}
+.tag-header:hover{background:rgba(0,0,0,0.03)}
+.tag-header .arr{font-size:10px;transition:transform .2s}
+.tag-header .arr.open{transform:rotate(90deg)}
+.tag-body{padding:0 12px 10px;font-size:13px;color:#64748b;line-height:1.6;white-space:pre-wrap;display:none}
+.tag-body.open{display:block;padding-top:8px}
+.tag-block.gen .tag-body{border-top:1px solid #86efac}
+.tag-block.edit .tag-body{border-top:1px solid #fde047}
+.message-images{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.message-image{max-width:380px;max-height:380px;border-radius:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;border:1px solid #e2e8f0}
+.message-image:hover{transform:scale(1.01);box-shadow:0 6px 20px rgba(0,0,0,0.1)}
+.input-container{background:#fff;border-top:1px solid #e2e8f0;padding:14px 24px}
+.input-wrapper{max-width:860px;margin:0 auto;position:relative}
+.image-preview-container{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.image-preview{position:relative;display:inline-block}
+.image-preview img{max-width:70px;max-height:70px;border-radius:10px;border:2px solid #e2e8f0}
+.image-preview .remove-btn{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;color:white;border:2px solid white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+.image-preview .remove-btn:hover{transform:scale(1.1)}
+.input-box{display:flex;gap:10px;align-items:flex-end;background:#f0f4f8;border-radius:16px;padding:10px 14px;border:2px solid #e2e8f0;transition:border .15s}
+.input-box:focus-within{border-color:#2563eb}
+.icon-btn{width:36px;height:36px;border:none;background:transparent;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#64748b;transition:all .15s;font-size:18px;flex-shrink:0}
+.icon-btn:hover{background:#e2e8f0;color:#1e293b}
+.send-btn{background:#2563eb!important;color:white!important;box-shadow:0 2px 8px rgba(37,99,235,0.25)}
+.send-btn:hover:not(:disabled){background:#1d4ed8!important;box-shadow:0 4px 12px rgba(37,99,235,0.35)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+textarea{flex:1;border:none;background:transparent;resize:none;outline:none;font:inherit;font-size:14px;line-height:1.5;max-height:180px;color:#1e293b}
+textarea::placeholder{color:#94a3b8}
+.typing-indicator{display:flex;gap:5px;padding:6px 0}
+.typing-indicator span{width:7px;height:7px;border-radius:50%;background:#60a5fa;animation:bounce 1.2s infinite}
+.typing-indicator span:nth-child(2){animation-delay:.15s}
+.typing-indicator span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.error{background:#fef2f2;color:#dc2626;padding:12px;border-radius:10px;border-left:4px solid #ef4444}
+.answer-text{white-space:pre-wrap;word-wrap:break-word}
+.img-loading{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border:1px dashed #93c5fd;border-radius:10px;background:#eff6ff;color:#2563eb;font-size:13px;font-weight:500}
+.spinner{width:16px;height:16px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.show{display:flex}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:8px}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>S1-Omni-Image</h1>
+  <div class="sub">Unified Multimodal Understanding &amp; Generation</div>
+</div>
+<div class="config-panel">
+  <div class="cfg-item"><label>Temperature:</label><input type="number" id="temperature" value="1.0" min="0" max="2" step="0.1" style="width:60px"></div>
+  <div class="cfg-item">
+    <label>Output Size:</label>
+    <select id="imageSize">
+      <option value="512x512">512 x 512</option>
+      <option value="768x1024">768 x 1024</option>
+      <option value="1024x768">1024 x 768</option>
+      <option value="1024x1024" selected>1024 x 1024</option>
+      <option value="1024x1328">1024 x 1328</option>
+      <option value="1328x1024">1328 x 1024</option>
+      <option value="896x1152">896 x 1152</option>
+      <option value="1152x896">1152 x 896</option>
+      <option value="1328x1328">1328 x 1328</option>
+    </select>
+    <button class="keep-size-btn" id="keepSizeBtn" title="Use the input image's dimensions (rounded to multiples of 16)">Keep Input Size</button>
+    <span class="size-info" id="sizeInfo"></span>
+  </div>
+  <div class="cfg-item"><label>Steps:</label><input type="number" id="inferenceSteps" value="50" min="1" max="100" style="width:60px"></div>
+  <div class="cfg-item"><label>CFG:</label><input type="number" id="cfgScale" value="4.0" min="1" max="10" step="0.5" style="width:60px"></div>
+</div>
+<div class="chat-container" id="chatContainer"></div>
+<div class="input-container"><div class="input-wrapper">
+  <div class="image-preview-container" id="imagePreviewContainer"></div>
+  <div class="input-box">
+    <button class="icon-btn" id="imageBtn" title="Upload image">&#128206;</button>
+    <input type="file" id="imageInput" accept="image/*" multiple style="display:none">
+    <textarea id="messageInput" placeholder="Type a message... (Enter to send, Shift+Enter for newline)" rows="1"></textarea>
+    <button class="icon-btn send-btn" id="sendBtn" title="Send">&#10148;</button>
+  </div>
+</div></div>
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="preview"></div>
+<script>
+var uploadedImages = [];
+var uploadedImageDims = []; // [{w,h}, ...] natural dimensions of uploaded images
+var keepInputSize = false;
+var isGenerating = false;
+var chatContainer = document.getElementById('chatContainer');
+var messageInput = document.getElementById('messageInput');
+var sendBtn = document.getElementById('sendBtn');
+var imageBtn = document.getElementById('imageBtn');
+var imageInput = document.getElementById('imageInput');
+var imagePreviewContainer = document.getElementById('imagePreviewContainer');
+var imageSizeSelect = document.getElementById('imageSize');
+var keepSizeBtn = document.getElementById('keepSizeBtn');
+var sizeInfo = document.getElementById('sizeInfo');
+var lightbox = document.getElementById('lightbox');
+var lightboxImg = document.getElementById('lightboxImg');
+
+keepSizeBtn.addEventListener('click', function(){
+  keepInputSize = !keepInputSize;
+  if(keepInputSize){
+    keepSizeBtn.classList.add('active');
+    imageSizeSelect.disabled = true;
+    updateSizeInfo();
+  }else{
+    keepSizeBtn.classList.remove('active');
+    imageSizeSelect.disabled = false;
+    sizeInfo.textContent = '';
+  }
+});
+
+function roundTo16(v){ return Math.round(v/16)*16; }
+
+function updateSizeInfo(){
+  if(!keepInputSize){ sizeInfo.textContent=''; return; }
+  if(uploadedImageDims.length === 0){
+    sizeInfo.textContent = '(no image)';
+  }else{
+    // Use the first uploaded image's dimensions
+    var d = uploadedImageDims[0];
+    var w = roundTo16(d.w);
+    var h = roundTo16(d.h);
+    if(w<256) w=256; if(h<256) h=256;
+    if(w>2048) w=2048; if(h>2048) h=2048;
+    sizeInfo.textContent = '(' + w + ' x ' + h + ')';
+  }
+}
+
+function getOutputSize(){
+  if(keepInputSize && uploadedImageDims.length > 0){
+    var d = uploadedImageDims[0];
+    var w = roundTo16(d.w);
+    var h = roundTo16(d.h);
+    if(w<256) w=256; if(h<256) h=256;
+    if(w>2048) w=2048; if(h>2048) h=2048;
+    return {w:w, h:h};
+  }
+  var parts = imageSizeSelect.value.split('x');
+  return {w:parseInt(parts[0]), h:parseInt(parts[1])};
+}
+
+messageInput.addEventListener('input', function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,180)+'px'; });
+messageInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} });
+messageInput.addEventListener('paste', function(e){
+  var items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf('image')!==-1){
+      e.preventDefault();
+      var file=items[i].getAsFile();
+      if(file) addImage(file);
+    }
+  }
+});
+imageBtn.addEventListener('click', function(){ imageInput.click(); });
+imageInput.addEventListener('change', function(e){
+  for(var i=0;i<e.target.files.length;i++) addImage(e.target.files[i]);
+  e.target.value='';
+});
+sendBtn.addEventListener('click', function(){ sendMessage(); });
+lightbox.addEventListener('click', function(){ lightbox.classList.remove('show'); });
+
+function addImage(file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var dataUrl = e.target.result;
+    // Get natural image dimensions
+    var tmpImg = new Image();
+    tmpImg.onload = function(){
+      uploadedImages.push(dataUrl);
+      uploadedImageDims.push({w:tmpImg.naturalWidth, h:tmpImg.naturalHeight});
+      renderImagePreviews();
+      updateSizeInfo();
+    };
+    tmpImg.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+function removeImage(index){
+  uploadedImages.splice(index,1);
+  uploadedImageDims.splice(index,1);
+  renderImagePreviews();
+  updateSizeInfo();
+}
+window.removeImage=removeImage;
+function renderImagePreviews(){
+  imagePreviewContainer.innerHTML='';
+  for(var i=0;i<uploadedImages.length;i++){
+    var d=document.createElement('div');d.className='image-preview';
+    d.innerHTML='<img src="'+uploadedImages[i]+'" alt="preview"><div class="remove-btn" onclick="removeImage('+i+')">x</div>';
+    imagePreviewContainer.appendChild(d);
+  }
+}
+function showLightbox(src){ lightboxImg.src=src; lightbox.classList.add('show'); }
+window.showLightbox=showLightbox;
+
+function toggleBlock(id){
+  var el=document.getElementById(id);
+  var arr=document.getElementById('arr_'+id);
+  if(el.classList.contains('open')){el.classList.remove('open');if(arr)arr.classList.remove('open');}
+  else{el.classList.add('open');if(arr)arr.classList.add('open');}
+}
+window.toggleBlock=toggleBlock;
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function parseAssistantContent(text){
+  var html=text;
+  html=html.replace(/<think>([\s\S]*?)<\/think>/g,function(m,c){
+    var id='t'+Math.random().toString(36).substr(2,6);
+    return '<div class="think-block"><button class="think-header" onclick="toggleBlock(\''+id+'\')"><span class="arr" id="arr_'+id+'">&#9654;</span> Thinking</button><div class="think-body" id="'+id+'">'+escHtml(c.trim())+'</div></div>';
+  });
+  html=html.replace(/<image_gen>\n?([\s\S]*?)\n?<\/image_gen>/g,function(m,c){
+    var id='g'+Math.random().toString(36).substr(2,6);
+    return '<div class="tag-block gen"><button class="tag-header" onclick="toggleBlock(\''+id+'\')"><span class="arr" id="arr_'+id+'">&#9654;</span> Image Generation Prompt</button><div class="tag-body" id="'+id+'">'+escHtml(c.trim())+'</div></div>';
+  });
+  html=html.replace(/<image_edit>\n?([\s\S]*?)\n?<\/image_edit>/g,function(m,c){
+    var id='e'+Math.random().toString(36).substr(2,6);
+    return '<div class="tag-block edit"><button class="tag-header" onclick="toggleBlock(\''+id+'\')"><span class="arr" id="arr_'+id+'">&#9654;</span> Image Edit Instruction</button><div class="tag-body" id="'+id+'">'+escHtml(c.trim())+'</div></div>';
+  });
+  // Remove leading/trailing whitespace between blocks
+  html=html.replace(/(<\/div>)\s*\n\s*\n/g,'$1\n');
+  html=html.replace(/^\s*\n/,'');
+  return html;
+}
+
+function addMessage(role, content){
+  var messageDiv=document.createElement('div');messageDiv.className='message '+role;
+  var avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=role==='user'?'You':'AI';
+  var contentDiv=document.createElement('div');contentDiv.className='message-content';
+  if(typeof content==='string'){
+    if(role==='assistant'){contentDiv.innerHTML=parseAssistantContent(content);}
+    else{contentDiv.textContent=content;}
+  }else if(Array.isArray(content)){
+    var textContent='';var images=[];
+    for(var i=0;i<content.length;i++){
+      if(content[i].type==='text')textContent+=content[i].text;
+      else if(content[i].type==='image_url')images.push(content[i].image_url.url);
+    }
+    if(role==='assistant'&&textContent){contentDiv.innerHTML=parseAssistantContent(textContent);}
+    else if(textContent){contentDiv.textContent=textContent;}
+    if(images.length>0){
+      var imagesDiv=document.createElement('div');imagesDiv.className='message-images';
+      for(var j=0;j<images.length;j++){
+        var img=document.createElement('img');img.className='message-image';img.src=images[j];
+        img.onclick=(function(s){return function(){showLightbox(s);};})(images[j]);
+        imagesDiv.appendChild(img);
+      }
+      contentDiv.appendChild(imagesDiv);
+    }
+  }
+  messageDiv.appendChild(avatar);messageDiv.appendChild(contentDiv);
+  chatContainer.appendChild(messageDiv);chatContainer.scrollTop=chatContainer.scrollHeight;
+}
+
+// Streaming assistant message: a text area (think + answer) plus an images area.
+function addStreamingAssistant(){
+  var m=document.createElement('div');m.className='message assistant';
+  var a=document.createElement('div');a.className='avatar';a.textContent='AI';
+  var c=document.createElement('div');c.className='message-content';
+  var textDiv=document.createElement('div');textDiv.className='asst-text';
+  textDiv.innerHTML='<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  var imagesDiv=document.createElement('div');imagesDiv.className='message-images';
+  c.appendChild(textDiv);c.appendChild(imagesDiv);
+  m.appendChild(a);m.appendChild(c);
+  chatContainer.appendChild(m);chatContainer.scrollTop=chatContainer.scrollHeight;
+  return {msg:m, textDiv:textDiv, imagesDiv:imagesDiv};
+}
+
+// Render an (possibly partial) assistant reply: split <think> from the answer.
+// During streaming the think block is shown expanded; when done it collapses.
+function renderAssistant(text, streaming){
+  var think=null, body=text;
+  var m=text.match(/<think>([\s\S]*?)<\/think>/);
+  if(m){ think=m[1]; body=text.slice(m.index+m[0].length); }
+  else { var o=text.indexOf('<think>'); if(o!==-1){ think=text.slice(o+7); body=''; } }
+  var html='';
+  if(think!==null){
+    var id='t'+Math.random().toString(36).substr(2,6);
+    var op=streaming?' open':'';
+    html+='<div class="think-block"><button class="think-header" onclick="toggleBlock(\''+id+'\')">'
+      +'<span class="arr'+op+'" id="arr_'+id+'">&#9654;</span> Thinking</button>'
+      +'<div class="think-body'+op+'" id="'+id+'">'+escHtml(think.trim())+'</div></div>';
+  }
+  body=body.trim();
+  if(body) html+='<div class="answer-text">'+escHtml(body)+'</div>';
+  return html;
+}
+
+function addErrorInto(textDiv, errorText){
+  textDiv.innerHTML='<div class="error">Error: '+escHtml(errorText)+'</div>';
+}
+
+function sendMessage(){
+  var text=messageInput.value.trim();
+  if(!text&&uploadedImages.length===0)return;
+  if(isGenerating)return;
+  isGenerating=true;sendBtn.disabled=true;
+
+  var content;
+  if(uploadedImages.length>0){
+    content=[];
+    for(var i=0;i<uploadedImages.length;i++){
+      content.push({type:'image_url',image_url:{url:uploadedImages[i]}});
+    }
+    if(text)content.push({type:'text',text:text});
+  }else{content=text;}
+  addMessage('user',content);
+  messageInput.value='';messageInput.style.height='auto';
+  var outSize = getOutputSize();
+  uploadedImages=[];uploadedImageDims=[];imagePreviewContainer.innerHTML='';updateSizeInfo();
+
+  var asst=addStreamingAssistant();
+  var assistantText='';
+  var loadingEl=null;
+
+  function scrollDown(){ chatContainer.scrollTop=chatContainer.scrollHeight; }
+
+  function handleEvent(d){
+    if(d.type==='delta'){
+      assistantText+=d.text;
+      asst.textDiv.innerHTML=renderAssistant(assistantText, true);
+      scrollDown();
+    }else if(d.type==='image_start'){
+      asst.textDiv.innerHTML=renderAssistant(assistantText, false);
+      loadingEl=document.createElement('div');
+      loadingEl.className='img-loading';
+      loadingEl.innerHTML='<div class="spinner"></div><span>'
+        +(d.task==='edit'?'Editing image…':'Generating image…')+'</span>';
+      asst.imagesDiv.appendChild(loadingEl);
+      scrollDown();
+    }else if(d.type==='image'){
+      asst.textDiv.innerHTML=renderAssistant(d.content!==undefined?d.content:assistantText, false);
+      if(loadingEl){ loadingEl.remove(); loadingEl=null; }
+      var img=document.createElement('img');img.className='message-image';img.src=d.image_url;
+      img.onclick=(function(s){return function(){showLightbox(s);};})(d.image_url);
+      asst.imagesDiv.appendChild(img);
+      scrollDown();
+    }else if(d.type==='text'){
+      asst.textDiv.innerHTML=renderAssistant(d.content!==undefined?d.content:assistantText, false);
+      scrollDown();
+    }else if(d.type==='error'){
+      if(loadingEl){ loadingEl.remove(); loadingEl=null; }
+      addErrorInto(asst.textDiv, d.message||'Unknown error');
+      scrollDown();
+    }
+  }
+
+  function processSSE(block){
+    var lines=block.split('\n');
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i];
+      if(line.indexOf('data:')!==0) continue;
+      var payload=line.slice(5).trim();
+      if(payload==='[DONE]') return;
+      try{ handleEvent(JSON.parse(payload)); }catch(e){ console.error('bad SSE',payload,e); }
+    }
+  }
+
+  fetch('/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'s1-omni-image',
+      stream:true,
+      messages:[{role:'user',content:content}],
+      temperature:parseFloat(document.getElementById('temperature').value),
+      max_tokens:2048,
+      height:outSize.h,
+      width:outSize.w,
+      num_inference_steps:parseInt(document.getElementById('inferenceSteps').value),
+      true_cfg_scale:parseFloat(document.getElementById('cfgScale').value)
+    })
+  }).then(function(response){
+    if(!response.ok){
+      return response.text().then(function(t){throw new Error('API error: '+response.status+' '+t);});
+    }
+    var reader=response.body.getReader();
+    var decoder=new TextDecoder();
+    var buffer='';
+    function pump(){
+      return reader.read().then(function(res){
+        if(res.done){ if(buffer.trim()) processSSE(buffer); return; }
+        buffer+=decoder.decode(res.value,{stream:true});
+        var parts=buffer.split('\n\n');
+        buffer=parts.pop();
+        for(var i=0;i<parts.length;i++) processSSE(parts[i]);
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(error){
+    console.error('Error:',error);
+    if(loadingEl){ loadingEl.remove(); loadingEl=null; }
+    addErrorInto(asst.textDiv, error.message||'Unknown error');
+  }).then(function(){
+    isGenerating=false;sendBtn.disabled=false;messageInput.focus();
+  });
+}
+
+window.addEventListener('load',function(){messageInput.focus();});
+</script>
+</body>
+</html>
